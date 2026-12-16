@@ -49,6 +49,34 @@ export default function RegisterForm(){
         }
     });
 
+    const signInGithub = async () => {
+            const data = await authClient.signIn.social({
+                provider: "github",
+    
+            },{
+                onSuccess: () => {
+                    router.push("/")
+                },
+                onError: () => {
+                    toast.error("Something went wrong")
+                }
+            }, );
+        };
+    
+    const signInGoogle = async () => {
+        const data = await authClient.signIn.social({
+            provider: "google",
+
+        },{
+            onSuccess: () => {
+                router.push("/")
+            },
+            onError: () => {
+                toast.error("Something went wrong")
+            }
+        }, );
+    };
+
     const onSubmit = async(values: RegisterFormValues)=>{
         const derivedName = values.email.split("@")[0] || values.email;
 
@@ -96,11 +124,13 @@ export default function RegisterForm(){
                             <div className="grid gap-6">
                                 <div className='flex flex-col gap-4'>
                                     <Button variant="outline" 
+                                    onClick={signInGithub}
                                     className="w-full" type="button" disabled={isPending}>
                                         <Image src="/logos/github.svg" width={20} height={20} alt="GitHub Logo" />
                                         Contiue with Github
                                     </Button>
                                     <Button variant="outline" 
+                                    onClick={signInGoogle}
                                     className="w-full" type="button" disabled={isPending}>
                                         <Image src="/logos/google.svg" width={20} height={20} alt="Google Logo" />
                                         Contiue with Google

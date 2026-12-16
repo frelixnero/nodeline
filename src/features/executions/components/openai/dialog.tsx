@@ -1,12 +1,14 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import Image from "next/image";
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -31,9 +33,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { CredentialType } from "@/generated/prisma/enums";
 import { useCredentialsType } from "@/features/credentials/hooks/use-credentials";
-import Image from "next/image";
+import { CredentialType } from "@/generated/prisma/enums";
 
 const AVAILABLE_MODELS = [
   "gpt-4.1",
@@ -55,6 +56,7 @@ const formSchema = z.object({
   systemPrompt: z.string().optional(),
   credentialId: z.string().min(1, "Credential is required"),
   userPrompt: z.string().min(1, { message: "User Prompt is required" }),
+  retries: z.number().int().min(0).max(5),
 });
 
 export type OpenAIFormValues = z.infer<typeof formSchema>;
@@ -74,10 +76,8 @@ export const OpenAIDialog = ({
   defaultValues = {},
   defaultVariableName = "",
 }: OpenAIDialogProps) => {
-    const {  
-      data: credentials, 
-      isLoading: isLoadingCredentials
-    } = useCredentialsType(CredentialType.OPENAI)
+  const { data: credentials, isLoading: isLoadingCredentials } =
+    useCredentialsType(CredentialType.OPENAI);
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -86,6 +86,7 @@ export const OpenAIDialog = ({
       credentialId: defaultValues.credentialId || "",
       systemPrompt: defaultValues.systemPrompt || "",
       userPrompt: defaultValues.userPrompt || "",
+      retries: defaultValues.retries ?? 0,
     },
   });
 
@@ -97,6 +98,7 @@ export const OpenAIDialog = ({
         credentialId: defaultValues.credentialId || "",
         systemPrompt: defaultValues.systemPrompt || "",
         userPrompt: defaultValues.userPrompt || "",
+        retries: defaultValues.retries ?? 0,
       });
     }
   }, [
@@ -129,133 +131,160 @@ export const OpenAIDialog = ({
         <Form {...form}>
           <form
             onSubmit={form.handleSubmit(handleSubmit)}
-            className="space-y-4 mt-2"
+            className="flex min-h-0 flex-1 flex-col"
           >
-            
-            <FormField
-              control={form.control}
-              name="variableName"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Variable Name</FormLabel>
-                  <FormControl>
-                    <Input placeholder="myOpenAI call" {...field} />
-                  </FormControl>
-                  <FormDescription>
-                    Use this name to reference the result in other nodes:{" "}
-                    {`{{${watchVariableName}.text}}`}
-                  </FormDescription>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="credentialId"
-              render={({field}) => (
+            <DialogBody className="space-y-4">
+              <FormField
+                control={form.control}
+                name="variableName"
+                render={({ field }) => (
                   <FormItem>
-                      <FormLabel>OpenAI Credential</FormLabel>
-                      <Select
+                    <FormLabel>Variable Name</FormLabel>
+                    <FormControl>
+                      <Input placeholder="myOpenAI call" {...field} />
+                    </FormControl>
+                    <FormDescription>
+                      Use this name to reference the result in other nodes:{" "}
+                      {`{{${watchVariableName}.text}}`}
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="credentialId"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>OpenAI Credential</FormLabel>
+                    <Select
                       onValueChange={field.onChange}
                       value={field.value}
-                      disabled={isLoadingCredentials
-                        || !credentials?.length
-                      }
-                      >
-                        <FormControl>
-                            <SelectTrigger className="w-full">
-                                <SelectValue placeholder="Select a credential"/>
-                            </SelectTrigger>
-                        </FormControl>   
-                        <SelectContent>
-                            {credentials?.map((credential) => 
-                                <SelectItem
-                                key={credential.id}
-                                value={credential.id}
-                                >
-                                  <div className="flex items-center gap-2">
-                                      <Image
-                                      src="/logos/openai.svg"
-                                      alt="OpenAI"
-                                      width={16}
-                                      height={16}
-                                      /> 
-                                      {credential.name}                                                   
-                                  </div>
-                                </SelectItem>
-                            )}
-                        </SelectContent>
-                      </Select>
-                      <FormMessage/>
+                      disabled={isLoadingCredentials || !credentials?.length}
+                    >
+                      <FormControl>
+                        <SelectTrigger className="w-full">
+                          <SelectValue placeholder="Select a credential" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {credentials?.map((credential) => (
+                          <SelectItem key={credential.id} value={credential.id}>
+                            <div className="flex items-center gap-2">
+                              <Image
+                                src="/logos/openai.svg"
+                                alt="OpenAI"
+                                width={16}
+                                height={16}
+                              />
+                              {credential.name}
+                            </div>
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
                   </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="model"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Model</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value}>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="model"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Model</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value}>
+                      <FormControl>
+                        <SelectTrigger className="w-full">
+                          <SelectValue placeholder="Select a model" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {AVAILABLE_MODELS.map((model) => (
+                          <SelectItem key={model} value={model}>
+                            {model}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormDescription>
+                      The OpenAI model used to generate the response.
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                name="systemPrompt"
+                control={form.control}
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>System Prompt (optional)</FormLabel>
                     <FormControl>
-                      <SelectTrigger className="w-full">
-                        <SelectValue placeholder="Select a model" />
-                      </SelectTrigger>
+                      <Textarea
+                        placeholder="You are a helpful assistant..."
+                        className="min-h-[96px] font-mono text-sm"
+                        {...field}
+                      />
                     </FormControl>
-                    <SelectContent>
-                      {AVAILABLE_MODELS.map((model) => (
-                        <SelectItem key={model} value={model}>
-                          {model}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <FormDescription>
-                    The OpenAI model used to generate the response.
-                  </FormDescription>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              name="systemPrompt"
-              control={form.control}
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>System Prompt (optional)</FormLabel>
-                  <FormControl>
-                    <Textarea
-                      placeholder="You are a helpful assistant..."
-                      className="min-h-[96px] font-mono text-sm"
-                      {...field}
-                    />
-                  </FormControl>
 
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              name="userPrompt"
-              control={form.control}
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>User Prompt</FormLabel>
-                  <FormControl>
-                    <Textarea
-                      placeholder="Write the prompt you want to send to the model..."
-                      className="min-h-[96px] font-mono text-sm"
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormDescription>
-                    The prompt the selected model will respond to. Use {"{{variable}}"} for
-                    simple values or {"{{json variable}}"} to stringify objects.
-                  </FormDescription>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                name="userPrompt"
+                control={form.control}
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>User Prompt</FormLabel>
+                    <FormControl>
+                      <Textarea
+                        placeholder="Write the prompt you want to send to the model..."
+                        className="min-h-[96px] font-mono text-sm"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormDescription>
+                      The prompt the selected model will respond to. Use{" "}
+                      {"{{variable}}"} for simple values or{" "}
+                      {"{{json variable}}"} to stringify objects.
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="retries"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Retries</FormLabel>
+                    <Select
+                      onValueChange={(value) => field.onChange(Number(value))}
+                      value={String(field.value ?? 0)}
+                    >
+                      <FormControl>
+                        <SelectTrigger className="w-full">
+                          <SelectValue />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {[0, 1, 2, 3, 4, 5].map((n) => (
+                          <SelectItem key={n} value={String(n)}>
+                            {n}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormDescription>
+                      Retry this node up to this many times on transient errors.
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </DialogBody>
             <DialogFooter className="mt-4">
               <Button type="submit" className="w-full">
                 Submit

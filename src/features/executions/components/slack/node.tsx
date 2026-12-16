@@ -1,17 +1,24 @@
 "use client";
 
 import { type Node, type NodeProps, useReactFlow } from "@xyflow/react";
+import dynamic from "next/dynamic";
 import { memo, useState } from "react";
-import { BaseExecutionNode } from "@/features/executions/components/base-execution-node"; 
+import { BaseExecutionNode } from "@/features/executions/components/base-execution-node";
 import { useNodeStatus } from "../../hooks/use-node-status";
-import { SlackDialog, SlackFormValues, } from "./dialog";
+import type { SlackFormValues } from "./dialog";
+
+const SlackDialog = dynamic(
+  () => import("./dialog").then((m) => m.SlackDialog),
+  { ssr: false },
+);
+
 import { fetchSlackRealtimeToken } from "./actions";
 
-
 type SlackNodeData = {
-  variableName?: string,
+  variableName?: string;
   webhookURL?: string;
   content: string;
+  retries?: number;
 };
 
 type SlackNodeType = Node<SlackNodeData>;
@@ -33,6 +40,7 @@ export const SlackNode = memo((props: NodeProps<SlackNodeType>) => {
               variableName: values.variableName,
               webhookURL: values.webhookURL,
               content: values.content,
+              retries: values.retries,
             },
           };
         }
@@ -49,8 +57,8 @@ export const SlackNode = memo((props: NodeProps<SlackNodeType>) => {
   });
 
   const nodeData = props.data as SlackNodeData;
-  const description = nodeData?.content 
-    ? `Send: ${nodeData.content.slice(0,50)}...`
+  const description = nodeData?.content
+    ? `Send: ${nodeData.content.slice(0, 50)}...`
     : "Not Configured";
 
   return (

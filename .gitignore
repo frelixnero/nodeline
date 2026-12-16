@@ -58,3 +58,6 @@ features.txt
 
 # other
 google-form-trigger-script.ts
+
+# local notes
+docs/performance-optimizations.md

@@ -1,30 +1,36 @@
 "use client";
 
 import { type Node, type NodeProps, useReactFlow } from "@xyflow/react";
+import { ScanTextIcon } from "lucide-react";
+import dynamic from "next/dynamic";
 import { memo, useState } from "react";
-import { BaseExecutionNode } from "@/features/executions/components/base-execution-node"; 
-import { useNodeStatus } from "../hooks/use-node-status";
+import { BaseExecutionNode } from "@/features/executions/components/base-execution-node";
+import { useNodeStatus } from "../../hooks/use-node-status";
+import { fetchOcrRealtimeToken } from "./actions";
+import type { OcrFormValues } from "./dialog";
 
-import { fetchAnthropicRealtimeToken,} from "./actions";
-import { AnthropicDialog, AnthropicFormValues,} from "./dialog";
+const OcrDialog = dynamic(() => import("./dialog").then((m) => m.OcrDialog), {
+  ssr: false,
+});
 
-type AnthropicNodeData = {
+type OcrNodeData = {
   variableName?: string;
-  credentialId: string;
-  model?: AnthropicFormValues["model"];
-  systemPrompt?: string;
-  userPrompt?: string;
+  credentialId?: string;
+  model?: string;
+  image?: string;
+  prompt?: string;
+  retries?: number;
 };
 
-type AnthropicNodeType = Node<AnthropicNodeData>;
+type OcrNodeType = Node<OcrNodeData>;
 
-export const AnthropicNode = memo((props: NodeProps<AnthropicNodeType>) => {
+export const OcrNode = memo((props: NodeProps<OcrNodeType>) => {
   const { setNodes } = useReactFlow();
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const handleOpenSettings = () => setDialogOpen(true);
 
-  const handleSubmit = (values: AnthropicFormValues) => {
+  const handleSubmit = (values: OcrFormValues) => {
     setNodes((nodes) =>
       nodes.map((node) => {
         if (node.id === props.id) {
@@ -35,8 +41,9 @@ export const AnthropicNode = memo((props: NodeProps<AnthropicNodeType>) => {
               variableName: values.variableName,
               credentialId: values.credentialId,
               model: values.model,
-              systemPrompt: values.systemPrompt,
-              userPrompt: values.userPrompt,
+              image: values.image,
+              prompt: values.prompt,
+              retries: values.retries,
             },
           };
         }
@@ -47,19 +54,19 @@ export const AnthropicNode = memo((props: NodeProps<AnthropicNodeType>) => {
 
   const nodeStatus = useNodeStatus({
     nodeId: props.id,
-    channel: "anthropic-channel-execution",
+    channel: "ocr-execution",
     topic: "status",
-    refreshToken: fetchAnthropicRealtimeToken,
+    refreshToken: fetchOcrRealtimeToken,
   });
 
-  const nodeData = props.data as AnthropicNodeData;
-  const description = nodeData?.userPrompt 
-    ? `${nodeData.model || "claude-sonnet-4-5"}: ${nodeData.userPrompt.slice(0,50)}...`
+  const nodeData = props.data as OcrNodeData;
+  const description = nodeData?.image
+    ? `OCR: ${nodeData.image.slice(0, 40)}`
     : "Not Configured";
 
   return (
     <>
-      <AnthropicDialog
+      <OcrDialog
         open={dialogOpen}
         onOpenChange={setDialogOpen}
         onSubmit={handleSubmit}
@@ -69,8 +76,8 @@ export const AnthropicNode = memo((props: NodeProps<AnthropicNodeType>) => {
       <BaseExecutionNode
         {...props}
         id={props.id}
-        icon={"/logos/anthropic.svg"}
-        name="Anthropic"
+        icon={ScanTextIcon}
+        name="OCR"
         description={description}
         status={nodeStatus}
         onDoubleClick={handleOpenSettings}
@@ -80,4 +87,4 @@ export const AnthropicNode = memo((props: NodeProps<AnthropicNodeType>) => {
   );
 });
 
-AnthropicNode.displayName = "AnthropicNode";
+OcrNode.displayName = "OcrNode";

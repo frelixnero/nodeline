@@ -57,6 +57,34 @@ const renderLead = (lead: unknown) => {
   );
 };
 
+const renderReply = (reply: unknown) => {
+  const r = (reply ?? {}) as {
+    from?: string;
+    subject?: string;
+    text?: string;
+  };
+
+  const text = r.text?.trim();
+
+  return (
+    <div className="space-y-2">
+      {r.from && (
+        <p className="text-xs text-muted-foreground">From: {r.from}</p>
+      )}
+      {r.subject && (
+        <p className="text-xs text-muted-foreground">Subject: {r.subject}</p>
+      )}
+      {text ? (
+        <pre className="whitespace-pre-wrap overflow-x-auto rounded-md bg-muted p-4 text-xs">
+          {text}
+        </pre>
+      ) : (
+        <p className="text-sm text-muted-foreground">No reply text captured.</p>
+      )}
+    </div>
+  );
+};
+
 export const EscalationDetail = ({
   escalationId,
 }: {
@@ -128,6 +156,13 @@ export const EscalationDetail = ({
           </CardDescription>
         </CardHeader>
         <CardContent>
+          {data.source === "email_reply" && data.reply && (
+            <>
+              <h3 className="mb-2 text-sm font-medium">Reply</h3>
+              {renderReply(data.reply)}
+              <div className="my-4" />
+            </>
+          )}
           <h3 className="mb-2 text-sm font-medium">Lead</h3>
           {renderLead(data.lead)}
         </CardContent>

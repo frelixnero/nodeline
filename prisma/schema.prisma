@@ -110,6 +110,7 @@ model WorkFLow {
   connections Connection[]
   executions  Execution[]
   escalations Escalation[]
+  schedule    Schedule?
 
   userId String
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -139,6 +140,9 @@ enum NodeType {
   OCR
   TABLE_TRIGGER
   ESCALATE
+  WAIT
+  SCHEDULE_TRIGGER
+  EMAIL_TRIGGER
 }
 model Node { 
   id   String @id @default(cuid())
@@ -243,6 +247,8 @@ model Escalation {
   escalationId String           @unique
   title        String
   lead         Json             @default("{}")
+  source       String           @default("workflow")
+  reply        Json?
   status       EscalationStatus @default(PENDING)
   decision     String?
   createdAt    DateTime         @default(now())
@@ -258,6 +264,20 @@ model Escalation {
   @@index([userId])
   @@index([workflowId])
   @@index([status])
+}
+
+model Schedule {
+  id         String    @id @default(cuid())
+  workflowId String    @unique
+  workflow   WorkFLow  @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  enabled    Boolean   @default(true)
+  frequency  String    @default("every24h")
+  timeOfDay  String?
+  timezone   String    @default("UTC")
+  nextRunAt  DateTime
+  lastRunAt  DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
 }
 
  

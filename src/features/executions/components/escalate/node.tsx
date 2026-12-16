@@ -18,6 +18,7 @@ type EscalateNodeData = {
   variableName?: string;
   title?: string;
   leadVariable?: string;
+  condition?: string;
   slackWebhook?: string;
   discordWebhook?: string;
   timeout?: string;
@@ -42,6 +43,7 @@ export const EscalateNode = memo((props: NodeProps<EscalateNodeType>) => {
               variableName: values.variableName,
               title: values.title,
               leadVariable: values.leadVariable,
+              condition: values.condition,
               slackWebhook: values.slackWebhook,
               discordWebhook: values.discordWebhook,
               timeout: values.timeout,

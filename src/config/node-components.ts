@@ -13,9 +13,12 @@ import { SendTelegramNode } from "@/features/executions/components/send-telegram
 import { SendWhatsappNode } from "@/features/executions/components/send-whatsapp/node";
 import { SlackNode } from "@/features/executions/components/slack/node";
 import { TableNode } from "@/features/executions/components/table/node";
+import { WaitNode } from "@/features/executions/components/wait/node";
+import { EmailTriggerNode } from "@/features/triggers/components/email-trigger/node";
 import { GoogleFormTriggerNode } from "@/features/triggers/components/google-form-trigger/node";
 import { ManualTriggerNode } from "@/features/triggers/components/manual-triggers/node";
 import { PaystackTriggerNode } from "@/features/triggers/components/paystack-trigger/node";
+import { ScheduleTriggerNode } from "@/features/triggers/components/schedule-trigger/node";
 import { SlackTriggerNode } from "@/features/triggers/components/slack-trigger/node";
 import { StripeTriggerNode } from "@/features/triggers/components/stripe-trigger/node";
 import { TableTriggerNode } from "@/features/triggers/components/table-trigger/node";
@@ -46,6 +49,9 @@ export const nodeComponents = {
   [NodeType.OCR]: OcrNode,
   [NodeType.TABLE_TRIGGER]: TableTriggerNode,
   [NodeType.ESCALATE]: EscalateNode,
+  [NodeType.WAIT]: WaitNode,
+  [NodeType.SCHEDULE_TRIGGER]: ScheduleTriggerNode,
+  [NodeType.EMAIL_TRIGGER]: EmailTriggerNode,
 } as const satisfies NodeTypes;
 
 export type RegisteredNodeType = keyof typeof nodeComponents;

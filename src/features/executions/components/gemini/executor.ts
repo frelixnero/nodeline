@@ -6,6 +6,7 @@ import {
   AI_REQUEST_TIMEOUT_MS,
   toNonRetriableError,
 } from "@/features/executions/lib/ai-errors";
+import { tryParseJson } from "@/features/executions/lib/parse-json";
 import type { NodeExecutor } from "@/features/executions/types";
 import { geminiChannel } from "@/inngest/channels/gemini";
 import prisma from "@/lib/db";
@@ -137,6 +138,7 @@ export const geminiExecutor: NodeExecutor<GeminiData> = async ({
       ...context,
       [data.variableName]: {
         text,
+        json: tryParseJson(text),
       },
     };
   } catch (e) {

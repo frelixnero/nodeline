@@ -7,6 +7,7 @@ import { ExecutionStatus, type NodeType } from "@/generated/prisma/enums";
 import prisma from "@/lib/db";
 import { AnthropicChannel } from "./channels/anthropic";
 import { discordChannel } from "./channels/discord";
+import { emailTriggerChannel } from "./channels/email-trigger";
 import { escalateChannel } from "./channels/escalate";
 import { geminiChannel } from "./channels/gemini";
 import { generateReceiptChannel } from "./channels/generate-receipt";
@@ -16,6 +17,7 @@ import { manualTriggerChannel } from "./channels/manual-trigger";
 import { ocrChannel } from "./channels/ocr";
 import { openAIChannel } from "./channels/openai";
 import { paystackTriggerChannel } from "./channels/paystack-trigger";
+import { scheduleTriggerChannel } from "./channels/schedule-trigger";
 import { sendEmailChannel } from "./channels/send-email";
 import { sendTelegramChannel } from "./channels/send-telegram";
 import { sendWhatsappChannel } from "./channels/send-whatsapp";
@@ -25,6 +27,7 @@ import { stripeTriggerChannel } from "./channels/stripe-trigger";
 import { tableChannel } from "./channels/table";
 import { tableTriggerChannel } from "./channels/table-trigger";
 import { telegramTriggerChannel } from "./channels/telegram-trigger";
+import { waitChannel } from "./channels/wait";
 import { whatsappTriggerChannel } from "./channels/whatsapp-trigger";
 import { inngest } from "./client";
 import { topologicalSort } from "./utils";
@@ -68,6 +71,9 @@ export const executeWorkflow = inngest.createFunction(
       ocrChannel(),
       tableTriggerChannel(),
       escalateChannel(),
+      waitChannel(),
+      scheduleTriggerChannel(),
+      emailTriggerChannel(),
     ],
   },
   async ({ event, step, publish }) => {

@@ -4,8 +4,7 @@ import z from "zod";
 import { PAGINATION } from "@/config/constant";
 import { NodeType } from "@/generated/prisma/browser";
 import { ExecutionStatus } from "@/generated/prisma/enums";
-import { inngest } from "@/inngest/client";
-import { sendWorkflowExecution, sendWorkflowExecutions } from "@/inngest/utils";
+import { startWorkflowExecution } from "@/inngest/utils";
 import prisma from "@/lib/db";
 import {
   createTRPCRouter,
@@ -24,67 +23,23 @@ export const workFlowsRouter = createTRPCRouter({
 
           userId: ctx.auth.user.id,
         },
-        include: {
-          nodes: true,
-        },
       });
 
-      // If the workflow is triggered by a "for each table row" trigger,
-      // fan out one execution per row, seeding each execution's initial
-      // context with the row data as `lead`.
-      const tableTrigger = workflow.nodes.find(
-        (node) => node.type === NodeType.TABLE_TRIGGER,
-      );
-
-      if (tableTrigger) {
-        const triggerData = (tableTrigger.data ?? {}) as Record<
-          string,
-          unknown
-        >;
-        const tableId = triggerData.tableId as string | undefined;
-
-        if (!tableId) {
-          throw new TRPCError({
-            code: "BAD_REQUEST",
-            message:
-              "The table trigger has no table selected. Open its settings and pick a table.",
-          });
-        }
-
-        const table = await prisma.table.findFirst({
-          where: { id: tableId, userId: ctx.auth.user.id },
-        });
-
-        if (!table) {
-          throw new TRPCError({
-            code: "NOT_FOUND",
-            message: "The table selected by the trigger was not found.",
-          });
-        }
-
-        const rows = await prisma.row.findMany({
-          where: { tableId },
-          orderBy: { createdAt: "asc" },
-        });
-
-        await sendWorkflowExecutions(
-          rows.map((row) => ({
-            workflowId: input.id,
-            initialData: {
-              lead: row.data,
-              leadRowId: row.id,
-            },
-          })),
+      try {
+        const executedFor = await startWorkflowExecution(
+          input.id,
+          ctx.auth.user.id,
         );
-
-        return { ...workflow, executedFor: rows.length };
+        return { ...workflow, executedFor };
+      } catch (error) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message:
+            error instanceof Error
+              ? error.message
+              : "Failed to execute workflow",
+        });
       }
-
-      await sendWorkflowExecution({
-        workflowId: input.id,
-      });
-
-      return workflow;
     }),
   create: premiumProcedure.mutation(({ ctx }) => {
     return prisma.workFLow.create({

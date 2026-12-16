@@ -20,6 +20,9 @@ type SendEmailNodeData = {
   to?: string;
   subject?: string;
   html?: string;
+  text?: string;
+  replyTo?: string;
+  listUnsubscribe?: string;
   attachmentVariable?: string;
   retries?: number;
 };
@@ -46,6 +49,9 @@ export const SendEmailNode = memo((props: NodeProps<SendEmailNodeType>) => {
               to: values.to,
               subject: values.subject,
               html: values.html,
+              text: values.text,
+              replyTo: values.replyTo,
+              listUnsubscribe: values.listUnsubscribe,
               attachmentVariable: values.attachmentVariable,
               retries: values.retries,
             },

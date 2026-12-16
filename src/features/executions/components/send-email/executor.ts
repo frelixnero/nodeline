@@ -19,6 +19,9 @@ type SendEmailData = {
   to?: string;
   subject?: string;
   html?: string;
+  text?: string;
+  replyTo?: string;
+  listUnsubscribe?: string;
   attachmentVariable?: string;
   retries?: number;
 };
@@ -70,6 +73,13 @@ export const sendEmailExecutor: NodeExecutor<SendEmailData> = async ({
   const subject = Handlebars.compile(data.subject)(context);
   const html = Handlebars.compile(data.html)(context);
   const from = data.from || "Nodeline <onboarding@resend.dev>";
+  const replyTo = data.replyTo
+    ? Handlebars.compile(data.replyTo)(context)
+    : undefined;
+  const text = data.text ? Handlebars.compile(data.text)(context) : undefined;
+  const listUnsubscribe = data.listUnsubscribe
+    ? Handlebars.compile(data.listUnsubscribe)(context)
+    : undefined;
 
   const attachments: { filename: string; content: string }[] = [];
   if (data.attachmentVariable) {
@@ -95,6 +105,11 @@ export const sendEmailExecutor: NodeExecutor<SendEmailData> = async ({
             to,
             subject,
             html,
+            ...(replyTo ? { reply_to: replyTo } : {}),
+            ...(text ? { text } : {}),
+            ...(listUnsubscribe
+              ? { headers: { "List-Unsubscribe": listUnsubscribe } }
+              : {}),
             ...(attachments.length ? { attachments } : {}),
           },
         });

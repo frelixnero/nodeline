@@ -2,6 +2,8 @@ import { createId } from "@paralleldrive/cuid2";
 import { NonRetriableError } from "inngest";
 import toposort from "toposort";
 import type { Connection } from "@/generated/prisma/client";
+import { NodeType } from "@/generated/prisma/enums";
+import prisma from "@/lib/db";
 import { inngest } from "./client";
 
 export const topologicalSort = <T extends { id: string }>(
@@ -78,4 +80,63 @@ export const sendWorkflowExecutions = async (
       id: createId(),
     })),
   );
+};
+
+/**
+ * Starts a workflow for a given user, fanning out one execution per table row
+ * when the workflow is triggered by a "for each table row" trigger, otherwise
+ * a single execution. Used by the Execute button, the schedule runner, and the
+ * inbound email receiver so fan-out behavior is identical everywhere.
+ *
+ * Returns the number of executions sent.
+ */
+export const startWorkflowExecution = async (
+  workflowId: string,
+  userId: string,
+): Promise<number> => {
+  const workflow = await prisma.workFLow.findUniqueOrThrow({
+    where: { id: workflowId, userId },
+    include: { nodes: true },
+  });
+
+  const tableTrigger = workflow.nodes.find(
+    (node) => node.type === NodeType.TABLE_TRIGGER,
+  );
+
+  if (tableTrigger) {
+    const triggerData = (tableTrigger.data ?? {}) as Record<string, unknown>;
+    const tableId = triggerData.tableId as string | undefined;
+
+    if (!tableId) {
+      throw new Error("The table trigger has no table selected.");
+    }
+
+    const table = await prisma.table.findFirst({
+      where: { id: tableId, userId },
+    });
+
+    if (!table) {
+      throw new Error("The table selected by the trigger was not found.");
+    }
+
+    const rows = await prisma.row.findMany({
+      where: { tableId },
+      orderBy: { createdAt: "asc" },
+    });
+
+    await sendWorkflowExecutions(
+      rows.map((row) => ({
+        workflowId,
+        initialData: {
+          lead: row.data,
+          leadRowId: row.id,
+        },
+      })),
+    );
+
+    return rows.length;
+  }
+
+  await sendWorkflowExecution({ workflowId });
+  return 1;
 };

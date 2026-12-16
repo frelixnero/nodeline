@@ -49,6 +49,9 @@ const formSchema = z.object({
   to: z.string().min(1, { message: "Recipient is required" }),
   subject: z.string().min(1, { message: "Subject is required" }),
   html: z.string().min(1, { message: "Body is required" }),
+  text: z.string().optional(),
+  replyTo: z.string().optional(),
+  listUnsubscribe: z.string().optional(),
   attachmentVariable: z.string().optional(),
   retries: z.number().int().min(0).max(5),
 });
@@ -82,6 +85,9 @@ export const SendEmailDialog = ({
       to: defaultValues.to || "",
       subject: defaultValues.subject || "",
       html: defaultValues.html || "",
+      text: defaultValues.text || "",
+      replyTo: defaultValues.replyTo || "",
+      listUnsubscribe: defaultValues.listUnsubscribe || "",
       attachmentVariable: defaultValues.attachmentVariable || "",
       retries: defaultValues.retries ?? 0,
     },
@@ -96,6 +102,9 @@ export const SendEmailDialog = ({
         to: defaultValues.to || "",
         subject: defaultValues.subject || "",
         html: defaultValues.html || "",
+        text: defaultValues.text || "",
+        replyTo: defaultValues.replyTo || "",
+        listUnsubscribe: defaultValues.listUnsubscribe || "",
         attachmentVariable: defaultValues.attachmentVariable || "",
         retries: defaultValues.retries ?? 0,
       });
@@ -109,6 +118,9 @@ export const SendEmailDialog = ({
     defaultValues.to,
     defaultValues.subject,
     defaultValues.html,
+    defaultValues.text,
+    defaultValues.replyTo,
+    defaultValues.listUnsubscribe,
     defaultValues.attachmentVariable,
     defaultValues.retries,
     form,
@@ -256,6 +268,67 @@ export const SendEmailDialog = ({
                     <FormDescription>
                       HTML body. Use {"{{variable}}"} for simple values or{" "}
                       {"{{json variable}}"} to stringify objects.
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="text"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Body (Plain Text, optional)</FormLabel>
+                    <FormControl>
+                      <Textarea
+                        placeholder="Hello {{lead.business_name}},"
+                        className="min-h-[72px] font-mono text-sm"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormDescription>
+                      Plain-text fallback. Improves deliverability when sent
+                      alongside HTML.
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="replyTo"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Reply-To (optional)</FormLabel>
+                    <FormControl>
+                      <Input
+                        placeholder="reply+{{leadRowId}}@reply.ositaogene.com"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormDescription>
+                      Where replies are sent. Supports {"{{variable}}"} for
+                      per-lead addresses.
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="listUnsubscribe"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>List-Unsubscribe (optional)</FormLabel>
+                    <FormControl>
+                      <Input
+                        placeholder="<mailto:osita@ositaogene.com?subject=unsubscribe>"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormDescription>
+                      Added as a List-Unsubscribe header for compliance and
+                      deliverability.
                     </FormDescription>
                     <FormMessage />
                   </FormItem>

@@ -6,6 +6,7 @@ import {
   AI_REQUEST_TIMEOUT_MS,
   toNonRetriableError,
 } from "@/features/executions/lib/ai-errors";
+import { tryParseJson } from "@/features/executions/lib/parse-json";
 import type { NodeExecutor } from "@/features/executions/types";
 import { AnthropicChannel } from "@/inngest/channels/anthropic";
 import prisma from "@/lib/db";
@@ -143,6 +144,7 @@ export const AnthropicExecutor: NodeExecutor<AnthropicData> = async ({
       ...context,
       [data.variableName]: {
         text,
+        json: tryParseJson(text),
       },
     };
   } catch (e) {

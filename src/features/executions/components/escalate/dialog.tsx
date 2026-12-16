@@ -42,6 +42,7 @@ const formSchema = z.object({
     }),
   title: z.string().optional(),
   leadVariable: z.string().optional(),
+  condition: z.string().optional(),
   slackWebhook: z.string().optional(),
   discordWebhook: z.string().optional(),
   timeout: z.string().min(1, { message: "Timeout is required" }),
@@ -79,6 +80,7 @@ export const EscalateDialog = ({
       variableName: defaultValues.variableName || defaultVariableName,
       title: defaultValues.title || "",
       leadVariable: defaultValues.leadVariable || "lead",
+      condition: defaultValues.condition || "",
       slackWebhook: defaultValues.slackWebhook || "",
       discordWebhook: defaultValues.discordWebhook || "",
       timeout: defaultValues.timeout || "7d",
@@ -92,6 +94,7 @@ export const EscalateDialog = ({
         variableName: defaultValues.variableName || defaultVariableName,
         title: defaultValues.title || "",
         leadVariable: defaultValues.leadVariable || "lead",
+        condition: defaultValues.condition || "",
         slackWebhook: defaultValues.slackWebhook || "",
         discordWebhook: defaultValues.discordWebhook || "",
         timeout: defaultValues.timeout || "7d",
@@ -104,6 +107,7 @@ export const EscalateDialog = ({
     defaultValues.variableName,
     defaultValues.title,
     defaultValues.leadVariable,
+    defaultValues.condition,
     defaultValues.slackWebhook,
     defaultValues.discordWebhook,
     defaultValues.timeout,
@@ -178,6 +182,27 @@ export const EscalateDialog = ({
                     </FormControl>
                     <FormDescription>
                       Context variable holding the lead (default: lead).
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="condition"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Condition (optional)</FormLabel>
+                    <FormControl>
+                      <Input
+                        placeholder="{{classification.json.shouldEscalate}}"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormDescription>
+                      Escalate only when this renders to a truthy value
+                      (anything except false/0/no/empty). Leave blank to always
+                      escalate.
                     </FormDescription>
                     <FormMessage />
                   </FormItem>

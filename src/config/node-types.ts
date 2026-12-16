@@ -1,6 +1,9 @@
 import {
+  CalendarClockIcon,
+  ClockIcon,
   FileTextIcon,
   Globe2Icon,
+  MailCheckIcon,
   MailIcon,
   MousePointer2Icon,
   PlayIcon,
@@ -73,5 +76,17 @@ export const NODE_TYPE_META: Record<NodeType, NodeTypeMeta> = {
   [NodeType.ESCALATE]: {
     label: "Escalate",
     icon: UserRoundCheckIcon,
+  },
+  [NodeType.WAIT]: {
+    label: "Wait",
+    icon: ClockIcon,
+  },
+  [NodeType.SCHEDULE_TRIGGER]: {
+    label: "Schedule",
+    icon: CalendarClockIcon,
+  },
+  [NodeType.EMAIL_TRIGGER]: {
+    label: "Email Reply",
+    icon: MailCheckIcon,
   },
 };

@@ -3,8 +3,11 @@
 import { createId } from "@paralleldrive/cuid2";
 import { useReactFlow } from "@xyflow/react";
 import {
+  CalendarClockIcon,
+  ClockIcon,
   FileTextIcon,
   Globe2Icon,
+  MailCheckIcon,
   MailIcon,
   MousePointer2Icon,
   ScanTextIcon,
@@ -91,6 +94,20 @@ const triggerNodes: NodeTypeOption[] = [
     label: "For Each Table Row",
     description: "Run the workflow once for every row in a table",
     icon: TableRowsSplitIcon,
+  },
+
+  {
+    type: NodeType.SCHEDULE_TRIGGER,
+    label: "Schedule",
+    description: "Run the workflow on a recurring schedule",
+    icon: CalendarClockIcon,
+  },
+
+  {
+    type: NodeType.EMAIL_TRIGGER,
+    label: "Email Reply",
+    description: "Run the workflow when a prospect replies to your email",
+    icon: MailCheckIcon,
   },
 ];
 
@@ -184,6 +201,13 @@ const executionNodes: NodeTypeOption[] = [
     label: "Escalate",
     description: "Flag a lead for human review and pause until approved",
     icon: UserRoundCheckIcon,
+  },
+
+  {
+    type: NodeType.WAIT,
+    label: "Wait",
+    description: "Pause the workflow for a set amount of time",
+    icon: ClockIcon,
   },
 ];
 
@@ -285,6 +309,21 @@ export function NodeSelector({
 
         if (hasTableTrigger) {
           toast.error("A table trigger node already exists in this workflow.");
+          return;
+        }
+      }
+
+      if (
+        selection.type === NodeType.SCHEDULE_TRIGGER ||
+        selection.type === NodeType.EMAIL_TRIGGER
+      ) {
+        const nodes = getNodes();
+        const hasTrigger = nodes.some((node) => node.type === selection.type);
+
+        if (hasTrigger) {
+          toast.error(
+            `A ${selection.label.toLowerCase()} trigger node already exists in this workflow.`,
+          );
           return;
         }
       }

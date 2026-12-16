@@ -19,6 +19,7 @@ type EscalateData = {
   variableName?: string;
   title?: string;
   leadVariable?: string;
+  condition?: string;
   slackWebhook?: string;
   discordWebhook?: string;
   timeout?: string;
@@ -28,6 +29,11 @@ type EscalateData = {
 const buildMessage = (title: string, lead: unknown): string => {
   const leadSummary = JSON.stringify(lead, null, 2) ?? "{}";
   return `🔔 Lead needs your review: ${title}\n\n${leadSummary}`;
+};
+
+const isTruthy = (value: string): boolean => {
+  const v = value.trim().toLowerCase();
+  return !["", "false", "0", "no", "null", "undefined"].includes(v);
 };
 
 export const escalateExecutor: NodeExecutor<EscalateData> = async ({
@@ -46,9 +52,40 @@ export const escalateExecutor: NodeExecutor<EscalateData> = async ({
     throw new NonRetriableError("Escalate Node: Variable Name is missing");
   }
 
+  // Optional condition gate: if present and it renders to a falsy value, skip
+  // escalation entirely (no record, no notification, no pause) and continue.
+  if (data.condition) {
+    let conditionResult: string;
+    try {
+      conditionResult = Handlebars.compile(data.condition)(context);
+    } catch (error) {
+      await publish(escalateChannel().status({ nodeId, status: "error" }));
+      throw new NonRetriableError(
+        `Escalate Node: failed to render condition template: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+        { cause: error },
+      );
+    }
+
+    if (!isTruthy(conditionResult)) {
+      await publish(escalateChannel().status({ nodeId, status: "success" }));
+      return {
+        ...context,
+        [data.variableName as string]: {
+          skipped: true,
+          approved: false,
+          decision: "skipped",
+          escalationId: null,
+        },
+      };
+    }
+  }
+
   const escalationId = createId();
   const leadVariable = data.leadVariable || "lead";
   const lead = context[leadVariable] ?? context;
+  const isReply = context.reply != null;
 
   let title: string;
   try {
@@ -70,6 +107,8 @@ export const escalateExecutor: NodeExecutor<EscalateData> = async ({
         escalationId,
         title,
         lead: (lead ?? {}) as object,
+        source: isReply ? "email_reply" : "workflow",
+        ...(isReply ? { reply: context.reply as object } : {}),
         status: EscalationStatus.PENDING,
         workflowId,
         userId,

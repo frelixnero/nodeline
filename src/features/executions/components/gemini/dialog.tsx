@@ -1,12 +1,14 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import Image from "next/image";
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -31,9 +33,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { CredentialType } from "@/generated/prisma/enums";
 import { useCredentialsType } from "@/features/credentials/hooks/use-credentials";
-import Image from "next/image";
+import { CredentialType } from "@/generated/prisma/enums";
 
 
 const AVAILABLE_MODELS = [
@@ -62,6 +63,7 @@ const formSchema = z.object({
   credentialId: z.string().min(1, "Credential is required"),
   systemPrompt: z.string().optional(),
   userPrompt: z.string().min(1, { message: "User Prompt is required" }),
+  retries: z.number().int().min(0).max(5),
 });
 
 export type GeminiFormValues = z.infer<typeof formSchema>;
@@ -95,6 +97,7 @@ export const GeminiDialog = ({
       model: defaultValues.model || DEFAULT_MODEL,
       systemPrompt: defaultValues.systemPrompt || "",
       userPrompt: defaultValues.userPrompt || "",
+      retries: defaultValues.retries ?? 0,
     },
   });
 
@@ -106,6 +109,7 @@ export const GeminiDialog = ({
         model: defaultValues.model || DEFAULT_MODEL,
         systemPrompt: defaultValues.systemPrompt || "",
         userPrompt: defaultValues.userPrompt || "",
+        retries: defaultValues.retries ?? 0,
       });
     }
   }, [
@@ -138,9 +142,10 @@ export const GeminiDialog = ({
         <Form {...form}>
           <form
             onSubmit={form.handleSubmit(handleSubmit)}
-            className="space-y-4 mt-2"
+            className="flex min-h-0 flex-1 flex-col"
           >
-            
+            <DialogBody className="space-y-4">
+             
             <FormField
               control={form.control}
               name="variableName"
@@ -269,6 +274,37 @@ export const GeminiDialog = ({
                 </FormItem>
               )}
             />
+            <FormField
+              control={form.control}
+              name="retries"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Retries</FormLabel>
+                  <Select
+                    onValueChange={(value) => field.onChange(Number(value))}
+                    value={String(field.value ?? 0)}
+                  >
+                    <FormControl>
+                      <SelectTrigger className="w-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {[0, 1, 2, 3, 4, 5].map((n) => (
+                        <SelectItem key={n} value={String(n)}>
+                          {n}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormDescription>
+                    Retry this node up to this many times on transient errors.
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            </DialogBody>
             <DialogFooter className="mt-4">
               <Button type="submit" className="w-full">
                 Submit

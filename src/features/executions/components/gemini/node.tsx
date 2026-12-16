@@ -1,10 +1,17 @@
 "use client";
 
 import { type Node, type NodeProps, useReactFlow } from "@xyflow/react";
+import dynamic from "next/dynamic";
 import { memo, useState } from "react";
-import { BaseExecutionNode } from "@/features/executions/components/base-execution-node"; 
+import { BaseExecutionNode } from "@/features/executions/components/base-execution-node";
 import { useNodeStatus } from "../../hooks/use-node-status";
-import { GeminiDialog, type GeminiFormValues } from "./dialog";
+import type { GeminiFormValues } from "./dialog";
+
+const GeminiDialog = dynamic(
+  () => import("./dialog").then((m) => m.GeminiDialog),
+  { ssr: false },
+);
+
 import { fetchGeminiRealtimeToken } from "./actions";
 
 type GeminiNodeData = {
@@ -13,6 +20,7 @@ type GeminiNodeData = {
   model?: GeminiFormValues["model"];
   systemPrompt?: string;
   userPrompt?: string;
+  retries?: number;
 };
 
 type GeminiNodeType = Node<GeminiNodeData>;
@@ -36,6 +44,7 @@ export const GeminiNode = memo((props: NodeProps<GeminiNodeType>) => {
               model: values.model,
               systemPrompt: values.systemPrompt,
               userPrompt: values.userPrompt,
+              retries: values.retries,
             },
           };
         }
@@ -52,8 +61,8 @@ export const GeminiNode = memo((props: NodeProps<GeminiNodeType>) => {
   });
 
   const nodeData = props.data as GeminiNodeData;
-  const description = nodeData?.userPrompt 
-    ? `${nodeData.model || "gemini-3.5-flash-lite"}: ${nodeData.userPrompt.slice(0,50)}...`
+  const description = nodeData?.userPrompt
+    ? `${nodeData.model || "gemini-3.5-flash-lite"}: ${nodeData.userPrompt.slice(0, 50)}...`
     : "Not Configured";
 
   return (

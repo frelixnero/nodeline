@@ -1,17 +1,25 @@
 "use client";
 
 import { type Node, type NodeProps, useReactFlow } from "@xyflow/react";
+import dynamic from "next/dynamic";
 import { memo, useState } from "react";
-import { BaseExecutionNode } from "@/features/executions/components/base-execution-node"; 
+import { BaseExecutionNode } from "@/features/executions/components/base-execution-node";
 import { useNodeStatus } from "../../hooks/use-node-status";
-import { DiscordDialog, DiscordFormValues, } from "./dialog";
-import { fetchDiscordRealtimeToken, } from "./actions";
+import type { DiscordFormValues } from "./dialog";
+
+const DiscordDialog = dynamic(
+  () => import("./dialog").then((m) => m.DiscordDialog),
+  { ssr: false },
+);
+
+import { fetchDiscordRealtimeToken } from "./actions";
 
 type DiscordNodeData = {
-  variableName?: string,
+  variableName?: string;
   webhookURL?: string;
   content: string;
   username?: string;
+  retries?: number;
 };
 
 type DiscordNodeType = Node<DiscordNodeData>;
@@ -34,6 +42,7 @@ export const DiscordNode = memo((props: NodeProps<DiscordNodeType>) => {
               username: values.username,
               webhookURL: values.webhookURL,
               content: values.content,
+              retries: values.retries,
             },
           };
         }
@@ -50,8 +59,8 @@ export const DiscordNode = memo((props: NodeProps<DiscordNodeType>) => {
   });
 
   const nodeData = props.data as DiscordNodeData;
-  const description = nodeData?.content 
-    ? `Send: ${nodeData.content.slice(0,50)}...`
+  const description = nodeData?.content
+    ? `Send: ${nodeData.content.slice(0, 50)}...`
     : "Not Configured";
 
   return (

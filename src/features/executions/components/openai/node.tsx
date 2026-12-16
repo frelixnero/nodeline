@@ -1,12 +1,17 @@
 "use client";
 
 import { type Node, type NodeProps, useReactFlow } from "@xyflow/react";
+import dynamic from "next/dynamic";
 import { memo, useState } from "react";
-import { BaseExecutionNode } from "@/features/executions/components/base-execution-node"; 
+import { BaseExecutionNode } from "@/features/executions/components/base-execution-node";
 import { useNodeStatus } from "../../hooks/use-node-status";
-
 import { fetchOpenAIRealtimeToken } from "./actions";
-import { OpenAIDialog, OpenAIFormValues } from "./dialog";
+import type { OpenAIFormValues } from "./dialog";
+
+const OpenAIDialog = dynamic(
+  () => import("./dialog").then((m) => m.OpenAIDialog),
+  { ssr: false },
+);
 
 type OpenAINodeData = {
   variableName?: string;
@@ -14,6 +19,7 @@ type OpenAINodeData = {
   credentialId: string;
   systemPrompt?: string;
   userPrompt?: string;
+  retries?: number;
 };
 
 type OpenAINodeType = Node<OpenAINodeData>;
@@ -37,6 +43,7 @@ export const OpenAINode = memo((props: NodeProps<OpenAINodeType>) => {
               model: values.model,
               systemPrompt: values.systemPrompt,
               userPrompt: values.userPrompt,
+              retries: values.retries,
             },
           };
         }
@@ -53,8 +60,8 @@ export const OpenAINode = memo((props: NodeProps<OpenAINodeType>) => {
   });
 
   const nodeData = props.data as OpenAINodeData;
-  const description = nodeData?.userPrompt 
-    ? `${nodeData.model || "gpt-4.1-mini"}: ${nodeData.userPrompt.slice(0,50)}...`
+  const description = nodeData?.userPrompt
+    ? `${nodeData.model || "gpt-4.1-mini"}: ${nodeData.userPrompt.slice(0, 50)}...`
     : "Not Configured";
 
   return (

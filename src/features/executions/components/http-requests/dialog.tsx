@@ -7,6 +7,7 @@ import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -43,6 +44,7 @@ const formSchema = z.object({
   endpoint: z.string().min(1, { message: "Please enter a valid URL" }),
   method: z.enum(["GET", "POST", "PUT", "PATCH", "DELETE"]),
   body: z.string().optional(),
+  retries: z.number().int().min(0).max(5),
 });
 
 export type FormType = z.infer<typeof formSchema>;
@@ -75,6 +77,7 @@ export const HTTPRequestDialog = ({
       endpoint: defaultValues.endpoint || defaultEndpoint,
       method: defaultValues.method || defaultMethod,
       body: defaultValues.body || defaultBody,
+      retries: defaultValues.retries ?? 0,
     },
   });
 
@@ -85,6 +88,7 @@ export const HTTPRequestDialog = ({
         endpoint: defaultValues.endpoint || defaultEndpoint,
         method: defaultValues.method || defaultMethod,
         body: defaultValues.body || defaultBody,
+        retries: defaultValues.retries ?? 0,
       });
     }
   }, [
@@ -121,101 +125,133 @@ export const HTTPRequestDialog = ({
         <Form {...form}>
           <form
             onSubmit={form.handleSubmit(handleSubmit)}
-            className="space-y-4 mt-2"
+            className="flex min-h-0 flex-1 flex-col"
           >
-            <FormField
-              control={form.control}
-              name="variableName"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Variable Name</FormLabel>
-                  <FormControl>
-                    <Input placeholder="myApiCall" {...field} />
-                  </FormControl>
-                  <FormDescription>
-                    Use this name to reference the result in other nodes:{" "}
-                    {`{{${watchVariableName}.httpResponse.data}}`}
-                  </FormDescription>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="method"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Method</FormLabel>
-                  <Select
-                    onValueChange={field.onChange}
-                    defaultValue={field.value}
-                  >
-                    <FormControl>
-                      <SelectTrigger className="w-full">
-                        <SelectValue placeholder="Select a method" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      <SelectItem value="GET">GET</SelectItem>
-                      <SelectItem value="POST">POST</SelectItem>
-                      <SelectItem value="PUT">PUT</SelectItem>
-                      <SelectItem value="PATCH">PATCH</SelectItem>
-                      <SelectItem value="DELETE">DELETE</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <FormDescription>
-                    The HTTP method to use for the request.
-                  </FormDescription>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="endpoint"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Endpoint URL</FormLabel>
-                  <FormControl>
-                    <Input
-                      placeholder="https://api.example.com/users/{{httpResponse.data.id}}"
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormDescription>
-                    Static URLs or use {"{{variable}}"} for simple values or{" "}
-                    {"{{json variable}}"} to stringify objects.
-                  </FormDescription>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            {showBodyField && (
+            <DialogBody className="space-y-4">
               <FormField
-                name="body"
                 control={form.control}
+                name="variableName"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Request Body</FormLabel>
+                    <FormLabel>Variable Name</FormLabel>
                     <FormControl>
-                      <Textarea
-                        placeholder={
-                          "{\n 'userId': '{{httpResponse.data.id}}',\n 'name': '{{httpResponse.data.name}}',\n 'items': '{{httpResponse.data.items}}'\n}"
-                        }
-                        className="min-h-[96px] font-mono text-sm"
-                        {...field}
-                      />
+                      <Input placeholder="myApiCall" {...field} />
                     </FormControl>
                     <FormDescription>
-                      JSON with template variable. Use {"{{variable}}"} for
-                      simple values or {"{{json variable}}"} to stringify
-                      objects.
+                      Use this name to reference the result in other nodes:{" "}
+                      {`{{${watchVariableName}.httpResponse.data}}`}
                     </FormDescription>
                     <FormMessage />
                   </FormItem>
                 )}
               />
-            )}
+              <FormField
+                control={form.control}
+                name="method"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Method</FormLabel>
+                    <Select
+                      onValueChange={field.onChange}
+                      defaultValue={field.value}
+                    >
+                      <FormControl>
+                        <SelectTrigger className="w-full">
+                          <SelectValue placeholder="Select a method" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="GET">GET</SelectItem>
+                        <SelectItem value="POST">POST</SelectItem>
+                        <SelectItem value="PUT">PUT</SelectItem>
+                        <SelectItem value="PATCH">PATCH</SelectItem>
+                        <SelectItem value="DELETE">DELETE</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormDescription>
+                      The HTTP method to use for the request.
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="endpoint"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Endpoint URL</FormLabel>
+                    <FormControl>
+                      <Input
+                        placeholder="https://api.example.com/users/{{httpResponse.data.id}}"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormDescription>
+                      Static URLs or use {"{{variable}}"} for simple values or{" "}
+                      {"{{json variable}}"} to stringify objects.
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              {showBodyField && (
+                <FormField
+                  name="body"
+                  control={form.control}
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Request Body</FormLabel>
+                      <FormControl>
+                        <Textarea
+                          placeholder={
+                            "{\n 'userId': '{{httpResponse.data.id}}',\n 'name': '{{httpResponse.data.name}}',\n 'items': '{{httpResponse.data.items}}'\n}"
+                          }
+                          className="min-h-[96px] font-mono text-sm"
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormDescription>
+                        JSON with template variable. Use {"{{variable}}"} for
+                        simple values or {"{{json variable}}"} to stringify
+                        objects.
+                      </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              )}
+              <FormField
+                control={form.control}
+                name="retries"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Retries</FormLabel>
+                    <Select
+                      onValueChange={(value) => field.onChange(Number(value))}
+                      value={String(field.value ?? 0)}
+                    >
+                      <FormControl>
+                        <SelectTrigger className="w-full">
+                          <SelectValue />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {[0, 1, 2, 3, 4, 5].map((n) => (
+                          <SelectItem key={n} value={String(n)}>
+                            {n}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormDescription>
+                      Retry this node up to this many times on transient errors.
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </DialogBody>
             <DialogFooter className="mt-4">
               <Button type="submit" className="w-full">
                 Submit

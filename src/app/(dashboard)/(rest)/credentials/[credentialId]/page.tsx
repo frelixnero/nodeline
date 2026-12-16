@@ -1,7 +1,6 @@
 import { CredentialView } from "@/features/credentials/components/credential"
 import { CredentialsError, CredentialsLoading } from "@/features/credentials/components/credentials"
 import { prefetchCredential } from "@/features/credentials/server/prefetch"
-import { requireAuth } from "@/lib/auth-utils"
 import { HydrateClient } from "@/trpc/server"
 import { Suspense } from "react"
 import { ErrorBoundary } from "react-error-boundary"
@@ -13,8 +12,6 @@ interface PageProps {
 }
 
 const Page = async ({ params }: PageProps) => {
-    await requireAuth
-
     const { credentialId } = await params
     prefetchCredential(credentialId)
 

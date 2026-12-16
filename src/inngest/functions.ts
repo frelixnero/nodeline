@@ -1,38 +1,50 @@
 // src/inngest/functions.ts
+
+import { slack } from "better-auth";
 import { NonRetriableError } from "inngest";
-import { inngest } from "./client";
-import prisma from "@/lib/db";
-import { topologicalSort } from "./utils";
-import { ExecutionStatus, NodeType } from "@/generated/prisma/enums";
 import { getExecutor } from "@/features/executions/lib/executor-regitstry";
-import { httpRequestChannel } from "./channels/http-request";
-import { manualTriggerChannel } from "./channels/manual-trigger";
-import { googleFormTriggerChannel } from "./channels/google-form-trigger";
-import { stripeTriggerChannel } from "./channels/stripe-trigger";
-import { geminiChannel } from "./channels/gemini";
-import { openAIChannel } from "./channels/openai";
+import { ExecutionStatus, type NodeType } from "@/generated/prisma/enums";
+import prisma from "@/lib/db";
 import { AnthropicChannel } from "./channels/anthropic";
 import { discordChannel } from "./channels/discord";
-import { slack } from "better-auth";
+import { escalateChannel } from "./channels/escalate";
+import { geminiChannel } from "./channels/gemini";
+import { generateReceiptChannel } from "./channels/generate-receipt";
+import { googleFormTriggerChannel } from "./channels/google-form-trigger";
+import { httpRequestChannel } from "./channels/http-request";
+import { manualTriggerChannel } from "./channels/manual-trigger";
+import { ocrChannel } from "./channels/ocr";
+import { openAIChannel } from "./channels/openai";
+import { paystackTriggerChannel } from "./channels/paystack-trigger";
+import { sendEmailChannel } from "./channels/send-email";
+import { sendTelegramChannel } from "./channels/send-telegram";
+import { sendWhatsappChannel } from "./channels/send-whatsapp";
 import { slackChannel } from "./channels/slack";
+import { slackTriggerChannel } from "./channels/slack-trigger";
+import { stripeTriggerChannel } from "./channels/stripe-trigger";
+import { tableChannel } from "./channels/table";
+import { tableTriggerChannel } from "./channels/table-trigger";
+import { telegramTriggerChannel } from "./channels/telegram-trigger";
+import { whatsappTriggerChannel } from "./channels/whatsapp-trigger";
+import { inngest } from "./client";
+import { topologicalSort } from "./utils";
 
 export const executeWorkflow = inngest.createFunction(
-  { 
-    
-    id: "execute-workflow", 
-    retries:0,
-    onFailure: async ({ event, step}) => {
+  {
+    id: "execute-workflow",
+    retries: 0,
+    onFailure: async ({ event, step }) => {
       return prisma.execution.update({
-        where: { inngestEventId: event.data.event.id},
+        where: { inngestEventId: event.data.event.id },
         data: {
           status: ExecutionStatus.FAILED,
           error: event.data.error.message,
           errorStack: event.data.error.stack,
-        }
-      })
-    }
+        },
+      });
+    },
   },
-  { 
+  {
     event: "workflow/execute.workflow",
     channels: [
       httpRequestChannel(),
@@ -44,9 +56,21 @@ export const executeWorkflow = inngest.createFunction(
       AnthropicChannel(),
       discordChannel(),
       slackChannel(),
+      paystackTriggerChannel(),
+      sendEmailChannel(),
+      sendWhatsappChannel(),
+      sendTelegramChannel(),
+      generateReceiptChannel(),
+      tableChannel(),
+      whatsappTriggerChannel(),
+      telegramTriggerChannel(),
+      slackTriggerChannel(),
+      ocrChannel(),
+      tableTriggerChannel(),
+      escalateChannel(),
     ],
   },
-  async ({ event, step, publish}) => {
+  async ({ event, step, publish }) => {
     const inngestEventId = event.id;
     const workflowId = event.data.workflowId;
 
@@ -59,10 +83,9 @@ export const executeWorkflow = inngest.createFunction(
         data: {
           workflowId,
           inngestEventId,
-        }
-      })
-    })
-
+        },
+      });
+    });
 
     const sortedNodes = await step.run("prepare-workflow", async () => {
       const workflow = await prisma.workFLow.findUniqueOrThrow({
@@ -70,27 +93,24 @@ export const executeWorkflow = inngest.createFunction(
         include: {
           nodes: true,
           connections: true,
-        }
+        },
       });
-
 
       return topologicalSort(workflow.nodes, workflow.connections);
     });
 
-    const userId =  await step.run("find-user-id", async () => {
+    const userId = await step.run("find-user-id", async () => {
       const workflow = await prisma.workFLow.findUniqueOrThrow({
-        where: { id: workflowId},
+        where: { id: workflowId },
         select: {
           userId: true,
-
-        }
-        
+        },
       });
       return workflow.userId;
-    })
+    });
 
     // Initialize context with any initail data from the trigger
-    let context = event.data.initialData || {}
+    let context = event.data.initialData || {};
 
     // execute each node
     for (const node of sortedNodes) {
@@ -99,27 +119,27 @@ export const executeWorkflow = inngest.createFunction(
         data: node.data as Record<string, unknown>,
         context,
         userId,
+        workflowId,
         nodeId: node.id,
         step,
         publish,
-      })
+      });
     }
-    
+
     await step.run("update-execution", async () => {
       return prisma.execution.update({
         where: { inngestEventId, workflowId },
         data: {
           status: ExecutionStatus.SUCCESS,
           completedAt: new Date(),
-          output: context
-        }
-      })
-    })
+          output: context,
+        },
+      });
+    });
 
     return {
       workflowId,
       result: context,
-
-    }
-  }
+    };
+  },
 );

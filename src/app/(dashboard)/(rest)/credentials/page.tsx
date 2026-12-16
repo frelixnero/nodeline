@@ -1,6 +1,5 @@
 import { credentialsParamsLoader } from "@/features/credentials/server/params-loader";
 import { prefetchCredential, prefetchcredentials } from "@/features/credentials/server/prefetch";
-import { requireAuth } from "@/lib/auth-utils";
 import { HydrateClient, prefetch } from "@/trpc/server";
 import { ErrorBoundary } from "react-error-boundary";
 import { SearchParams } from "nuqs";
@@ -14,8 +13,6 @@ type Props = {
 }
 
 const Page = async ({searchParams}: Props) => {
-
-    await requireAuth()
 
     const params = await credentialsParamsLoader(searchParams)
     prefetchcredentials(params)

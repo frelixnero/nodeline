@@ -20,6 +20,8 @@ model User {
   accounts      Account[]
   workflows     WorkFLow[]
   credential Credential[]
+  tables        Table[]
+  escalations   Escalation[]
 
   @@unique([email])
   @@map("user")
@@ -92,6 +94,10 @@ enum CredentialType{
   OPENAI
   ANTHROPIC
   GEMINI
+  PAYSTACK
+  RESEND
+  TWILIO
+  TELEGRAM
 }
 
 model WorkFLow {
@@ -103,6 +109,7 @@ model WorkFLow {
   nodes Node[]
   connections Connection[]
   executions  Execution[]
+  escalations Escalation[]
 
   userId String
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -120,6 +127,18 @@ enum NodeType {
   OPENAI
   DISCORD
   SLACK
+  PAYSTACK_TRIGGER
+  WHATSAPP_TRIGGER
+  TELEGRAM_TRIGGER
+  SLACK_TRIGGER
+  SEND_EMAIL
+  GENERATE_RECEIPT
+  TABLE
+  SEND_WHATSAPP
+  SEND_TELEGRAM
+  OCR
+  TABLE_TRIGGER
+  ESCALATE
 }
 model Node { 
   id   String @id @default(cuid())
@@ -183,6 +202,62 @@ model Execution {
   inngestEventId String @unique
 
   output Json?
+}
+
+model Table {
+  id        String   @id @default(cuid())
+  name      String
+  columns   Json     @default("[]")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  rows Row[]
+
+  @@index([userId])
+}
+
+model Row {
+  id        String   @id @default(cuid())
+  data      Json     @default("{}")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tableId String
+  table   Table  @relation(fields: [tableId], references: [id], onDelete: Cascade)
+
+  @@index([tableId])
+}
+
+enum EscalationStatus {
+  PENDING
+  APPROVED
+  DISMISSED
+  TIMED_OUT
+}
+
+model Escalation {
+  id           String           @id @default(cuid())
+  escalationId String           @unique
+  title        String
+  lead         Json             @default("{}")
+  status       EscalationStatus @default(PENDING)
+  decision     String?
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+  resolvedAt   DateTime?
+
+  workflowId String
+  workflow   WorkFLow @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([workflowId])
+  @@index([status])
 }
 
  
